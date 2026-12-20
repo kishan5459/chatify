@@ -44,7 +44,7 @@ resource "aws_iam_role" "deploy" {
   assume_role_policy = data.aws_iam_policy_document.assume.json
 }
 
-# Least privilege: push images, roll out the ECS service, publish the site
+# Least privilege: push images and roll out the ECS service
 data "aws_iam_policy_document" "deploy" {
   statement {
     sid       = "EcrLogin"
@@ -89,23 +89,6 @@ data "aws_iam_policy_document" "deploy" {
     }
   }
 
-  statement {
-    sid       = "PublishSite"
-    actions   = ["s3:DeleteObject", "s3:PutObject"]
-    resources = ["${var.site_bucket_arn}/*"]
-  }
-
-  statement {
-    sid       = "ListSite"
-    actions   = ["s3:ListBucket"]
-    resources = [var.site_bucket_arn]
-  }
-
-  statement {
-    sid       = "InvalidateCache"
-    actions   = ["cloudfront:CreateInvalidation"]
-    resources = [var.distribution_arn]
-  }
 }
 
 resource "aws_iam_role_policy" "deploy" {

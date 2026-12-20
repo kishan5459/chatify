@@ -7,7 +7,7 @@ output "arn_suffix" {
 }
 
 output "listener_arn" {
-  value = aws_lb_listener.http.arn
+  value = aws_lb_listener.https.arn
 }
 
 output "target_group_arn" {
@@ -20,10 +20,4 @@ output "target_group_arn_suffix" {
 
 output "task_security_group_id" {
   value = aws_security_group.task.id
-}
-
-output "origin_secret" {
-  description = "Secret header value CloudFront must send"
-  value       = random_password.origin_secret.result
-  sensitive   = true
 }

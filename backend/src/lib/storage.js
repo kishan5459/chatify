@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import fs from "fs/promises";
 import path from "path";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { ENV } from "./env.js";
 
 // Image uploads. STORAGE_DRIVER=local writes to disk (development); s3 uses the task's IAM role.
@@ -87,4 +87,19 @@ export async function uploadImage(dataUri) {
   }
 
   return `/uploads/${fileName}`;
+}
+
+const IMAGE_NAME = /^[0-9a-f-]{36}\.(png|jpg|webp|gif)$/;
+const TYPE_BY_EXT = Object.fromEntries(Object.entries(TYPES).map(([type, ext]) => [ext, type]));
+
+/** Read a stored image from S3. Returns { body, contentType }, or null if the name is invalid or missing. */
+export async function readImage(fileName) {
+  if (!IMAGE_NAME.test(fileName)) return null; // also blocks path tricks such as "../"
+  try {
+    const out = await getS3().send(new GetObjectCommand({ Bucket: ENV.UPLOADS_BUCKET, Key: `uploads/${fileName}` }));
+    return { body: out.Body, contentType: TYPE_BY_EXT[fileName.split(".").pop()] };
+  } catch (error) {
+    if (error.name === "NoSuchKey") return null;
+    throw error;
+  }
 }

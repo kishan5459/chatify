@@ -1,13 +1,15 @@
 output "site_url" {
-  value = "https://${module.cdn.domain_name}"
+  value = "https://${var.domain_name}"
 }
 
-output "cloudfront_distribution_id" {
-  value = module.cdn.distribution_id
+output "alb_dns_name" {
+  description = "Create a CNAME record from the site address to this name"
+  value       = module.alb.dns_name
 }
 
-output "site_bucket" {
-  value = module.storage.buckets["site"].id
+output "certificate_validation_records" {
+  description = "DNS records to add at the registrar so AWS can issue the certificate"
+  value       = module.certificate.validation_records
 }
 
 output "uploads_bucket" {

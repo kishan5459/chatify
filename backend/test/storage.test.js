@@ -10,7 +10,7 @@ process.env.LOCAL_UPLOAD_DIR = tmp;
 process.env.UPLOADS_BUCKET = "test-bucket";
 process.env.STORAGE_DRIVER = "local";
 
-const { parseImage, uploadImage, ImageError, MAX_IMAGE_BYTES, _setS3ClientForTests } = await import("../src/lib/storage.js");
+const { parseImage, uploadImage, readImage, ImageError, MAX_IMAGE_BYTES, _setS3ClientForTests } = await import("../src/lib/storage.js");
 const { ENV } = await import("../src/lib/env.js");
 
 // Only the signature bytes matter to the check.
@@ -65,4 +65,37 @@ test("s3 driver sends a PutObject with the right bucket, key and type", async ()
   assert.equal(input.ContentType, "image/png");
   assert.match(input.CacheControl, /immutable/);
   assert.match(url, /^\/uploads\//);
+});
+
+test("readImage returns the stored bytes with a type taken from the file extension", async () => {
+  ENV.STORAGE_DRIVER = "s3";
+  const sent = [];
+  _setS3ClientForTests({ send: async (cmd) => (sent.push(cmd), { Body: "stream", ContentType: "text/html" }) });
+
+  const name = "0b7a6c1e-2c1d-4d0e-9f77-3f3f2d6a1b11.png";
+  const image = await readImage(name);
+
+  assert.deepEqual(image, { body: "stream", contentType: "image/png" }); // not the stored, untrusted type
+  assert.equal(sent[0].input.Key, `uploads/${name}`);
+  assert.equal(sent[0].input.Bucket, "test-bucket");
+});
+
+test("readImage refuses names that are not our generated file names", async () => {
+  const sent = [];
+  _setS3ClientForTests({ send: async (cmd) => sent.push(cmd) });
+
+  for (const bad of ["../secret.png", "uploads/x.png", "0b7a6c1e-2c1d-4d0e-9f77-3f3f2d6a1b11.svg", "photo.png", ""]) {
+    assert.equal(await readImage(bad), null, bad);
+  }
+  assert.equal(sent.length, 0, "S3 was never called");
+});
+
+test("readImage returns null for a missing object and rethrows other errors", async () => {
+  const name = "0b7a6c1e-2c1d-4d0e-9f77-3f3f2d6a1b11.jpg";
+
+  _setS3ClientForTests({ send: async () => { throw Object.assign(new Error("gone"), { name: "NoSuchKey" }); } });
+  assert.equal(await readImage(name), null);
+
+  _setS3ClientForTests({ send: async () => { throw Object.assign(new Error("denied"), { name: "AccessDenied" }); } });
+  await assert.rejects(() => readImage(name), /denied/);
 });

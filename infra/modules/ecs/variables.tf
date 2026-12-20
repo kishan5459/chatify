@@ -68,9 +68,9 @@ variable "uploads_bucket" {
   type = string
 }
 
-variable "public_domain" {
+variable "domain_name" {
   type        = string
-  description = "CloudFront domain, used as the allowed client URL"
+  description = "Public address of the site, used as the allowed client URL"
 }
 
 variable "secret_arns" {

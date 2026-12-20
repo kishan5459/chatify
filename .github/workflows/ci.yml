@@ -159,7 +159,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the backend image
-        run: docker build -t chatify-backend:ci backend
+        run: docker build -f backend/Dockerfile -t chatify-backend:ci .
       - name: Trivy report (JSON, never fails)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

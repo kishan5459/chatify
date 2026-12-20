@@ -1,6 +1,6 @@
 # Two roles for ECS:
 #   execution role: used by ECS itself to pull the image, write logs and read the SSM secrets
-#   task role:      used by the app; may only upload to the uploads bucket
+#   task role:      used by the app; may only read and write images in the uploads bucket
 data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
 
@@ -70,14 +70,14 @@ resource "aws_iam_role" "task" {
 
 data "aws_iam_policy_document" "task_uploads" {
   statement {
-    sid       = "UploadImages"
-    actions   = ["s3:PutObject"]
+    sid       = "UploadAndReadImages"
+    actions   = ["s3:GetObject", "s3:PutObject"]
     resources = ["${var.uploads_bucket_arn}/uploads/*"]
   }
 }
 
 resource "aws_iam_role_policy" "task_uploads" {
-  name   = "upload-images"
+  name   = "images"
   role   = aws_iam_role.task.id
   policy = data.aws_iam_policy_document.task_uploads.json
 }

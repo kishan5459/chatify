@@ -39,3 +39,19 @@ variable "desired_count" {
   type    = number
   default = 1
 }
+
+variable "domain_name" {
+  type        = string
+  description = "Address of the site, e.g. chatify.example.com. The DNS records are created at your registrar."
+
+  validation {
+    condition     = can(regex("^([a-z0-9-]+\\.)+[a-z]{2,}$", var.domain_name))
+    error_message = "domain_name must be a lowercase domain such as chatify.example.com."
+  }
+}
+
+variable "alb_allowed_cidrs" {
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+  description = "Addresses allowed to reach the site. Use [\"<your-ip>/32\"] to keep a demo private."
+}

@@ -1,0 +1,16 @@
+# The Docker build context is the repository root (the image contains backend and frontend)
+.git
+.github
+docs
+infra
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/coverage
+**/uploads
+frontend/dist
+backend/test
+backend/test-support
+**/*.log
+**/*.md

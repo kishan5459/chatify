@@ -1,2 +1,3 @@
 alarm_email = "you@example.com"
 image_tag   = "<git-commit-sha>"
+domain_name = "chatify.example.com"

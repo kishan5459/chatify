@@ -24,11 +24,3 @@ variable "ecs_service_arn" {
 variable "task_role_arns" {
   type = list(string)
 }
-
-variable "site_bucket_arn" {
-  type = string
-}
-
-variable "distribution_arn" {
-  type = string
-}

@@ -9,12 +9,13 @@ import { connectDB } from "./lib/db.js";
 import { ENV } from "./lib/env.js";
 import { app, server } from "./lib/socket.js";
 import { LOCAL_UPLOAD_DIR } from "./lib/storage.js";
+import { serveUpload } from "./lib/uploads.js";
 
 const __dirname = path.resolve();
 
 const PORT = ENV.PORT || 3000;
 
-// Client IP comes from X-Forwarded-For behind CloudFront and the ALB
+// Client IP comes from X-Forwarded-For behind the ALB
 app.set("trust proxy", true);
 
 // Health check, registered first so it skips auth and Arcjet.
@@ -24,20 +25,36 @@ app.use(express.json({ limit: "5mb" })); // req.body
 app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 app.use(cookieParser());
 
-// Local storage driver only; with s3, CloudFront serves /uploads.
+// Uploaded images: from a local folder in development, streamed from the private S3 bucket on AWS.
 if ((ENV.STORAGE_DRIVER || "local") === "local") {
   app.use("/uploads", express.static(LOCAL_UPLOAD_DIR, { setHeaders: (res) => res.set("X-Content-Type-Options", "nosniff") }));
+} else {
+  app.get("/uploads/:name", serveUpload);
 }
+// Anything else under /uploads is a missing file, not a page of the React app
+app.use("/uploads", (_req, res) => res.status(404).end());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
 
-// Optional: serve the React build from Node (on AWS it comes from S3 + CloudFront).
+// Serve the React build from this server (the Docker image ships it in FRONTEND_DIST).
 if (ENV.SERVE_FRONTEND === "true") {
-  app.use(express.static(path.join(__dirname, "../frontend/dist")));
+  const dist = path.resolve(ENV.FRONTEND_DIST || path.join(__dirname, "../frontend/dist"));
 
+  app.use(
+    express.static(dist, {
+      index: false,
+      setHeaders: (res, file) => {
+        // Vite names files in /assets by content hash, so they can be cached for a year
+        if (file.includes(`${path.sep}assets${path.sep}`)) res.set("Cache-Control", "public, max-age=31536000, immutable");
+      },
+    })
+  );
+
+  // React Router: any other path gets index.html, which must always be re-checked
   app.get("*", (_, res) => {
-    res.sendFile(path.join(__dirname, "../frontend", "dist", "index.html"));
+    res.set("Cache-Control", "no-cache");
+    res.sendFile(path.join(dist, "index.html"));
   });
 }
 
