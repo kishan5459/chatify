@@ -13,10 +13,12 @@ export const ENV = {
   SMTP_PASSWORD: process.env.SMTP_PASSWORD,
   EMAIL_FROM: process.env.EMAIL_FROM,
   EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME,
-  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
-  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
-  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
   ARCJET_KEY: process.env.ARCJET_KEY,
   ARCJET_ENV: process.env.ARCJET_ENV,
   REDIS_URL: process.env.REDIS_URL,
+  SERVE_FRONTEND: process.env.SERVE_FRONTEND,
+  STORAGE_DRIVER: process.env.STORAGE_DRIVER, // "local" (default) or "s3"
+  UPLOADS_BUCKET: process.env.UPLOADS_BUCKET,
+  AWS_REGION: process.env.AWS_REGION,
+  LOCAL_UPLOAD_DIR: process.env.LOCAL_UPLOAD_DIR,
 };

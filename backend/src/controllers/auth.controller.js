@@ -2,7 +2,8 @@ import { generateToken } from "../lib/utils.js";
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import { ENV } from "../lib/env.js";
-import cloudinary from "../lib/cloudinary.js";
+import { uploadImage, ImageError } from "../lib/storage.js";
+import { delByPattern } from "../lib/redis.js";
 
 export const signup = async (req, res) => {
   const { fullName, email, password } = req.body;
@@ -44,6 +45,8 @@ export const signup = async (req, res) => {
       // Persist user first, then issue auth cookie
       const savedUser = await newUser.save();
       generateToken(savedUser._id, res);
+      // A new user must show up in everyone's Contacts list, so clear the cached lists
+      await delByPattern("contacts:*");
 
       res.status(201).json({
         _id: newUser._id,
@@ -101,16 +104,17 @@ export const updateProfile = async (req, res) => {
 
     const userId = req.user._id;
 
-    const uploadResponse = await cloudinary.uploader.upload(profilePic);
+    const profilePicUrl = await uploadImage(profilePic);
 
     const updatedUser = await User.findByIdAndUpdate(
       userId,
-      { profilePic: uploadResponse.secure_url },
+      { profilePic: profilePicUrl },
       { new: true }
     );
 
     res.status(200).json(updatedUser);
   } catch (error) {
+    if (error instanceof ImageError) return res.status(error.status).json({ message: error.message });
     console.log("Error in update profile:", error);
     res.status(500).json({ message: "Internal server error" });
   }
