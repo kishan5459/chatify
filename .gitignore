@@ -13,6 +13,9 @@ dist
 *.tfvars
 !terraform.tfvars.example
 crash.log
+tfplan
+override.tf
+*_override.tf
 # misc
 .DS_Store
 *.log
