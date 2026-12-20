@@ -1,5 +1,5 @@
-import cloudinary from "../lib/cloudinary.js";
-import { getReceiverSocketId, io } from "../lib/socket.js";
+import { uploadImage, ImageError } from "../lib/storage.js";
+import { io } from "../lib/socket.js";
 import Message from "../models/Message.js";
 import User from "../models/User.js";
 import redis, { getJSON, setJSON, del } from "../lib/redis.js";
@@ -81,8 +81,7 @@ export const sendMessage = async (req, res) => {
 
     let imageUrl;
     if (image) {
-      const uploadResponse = await cloudinary.uploader.upload(image);
-      imageUrl = uploadResponse.secure_url;
+      imageUrl = await uploadImage(image);
     }
 
     const newMessage = new Message({
@@ -97,14 +96,16 @@ export const sendMessage = async (req, res) => {
     // Invalidate cache for this conversation
     await del(`messages:${senderId}:${receiverId}`);
     await del(`messages:${receiverId}:${senderId}`);
+    // Both users' chat lists changed.
+    await del(`chatPartners:${senderId}`);
+    await del(`chatPartners:${receiverId}`);
 
-    const receiverSocketId = getReceiverSocketId(receiverId);
-    if (receiverSocketId) {
-      io.to(receiverSocketId).emit("newMessage", newMessage);
-    }
+    // Emit to the receiver's room (works across tasks).
+    io.to(String(receiverId)).emit("newMessage", newMessage);
 
     res.status(201).json(newMessage);
   } catch (error) {
+    if (error instanceof ImageError) return res.status(error.status).json({ message: error.message });
     console.log("Error in sendMessage controller: ", error.message);
     res.status(500).json({ error: "Internal server error" });
   }

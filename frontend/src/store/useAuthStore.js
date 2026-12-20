@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { axiosInstance } from "../lib/axios";
 import toast from "react-hot-toast";
 import { io } from "socket.io-client";
+import { useChatStore } from "./useChatStore";
 
 const BASE_URL = import.meta.env.MODE === "development" ? "http://localhost:3000" : "/";
 
@@ -91,6 +92,9 @@ export const useAuthStore = create((set, get) => ({
     socket.connect();
 
     set({ socket });
+
+    // A new message updates the chat list (it may come from a new contact).
+    socket.on("newMessage", () => useChatStore.getState().refreshChats());
 
     // listen for online users event
     socket.on("getOnlineUsers", (userIds) => {

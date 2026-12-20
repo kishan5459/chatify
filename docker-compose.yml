@@ -1,0 +1,36 @@
+# Local development: backend + MongoDB + Redis. Run the frontend with: cd frontend && npm run dev
+services:
+  mongo:
+    image: mongo:7
+    ports: ["127.0.0.1:27018:27017"]   # localhost only; avoids a clash with a host MongoDB
+    volumes: [mongo-data:/data/db]
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6380:6379"]     # localhost only; avoids a clash with a host Redis
+
+  api:
+    build: ./backend
+    ports: ["3000:3000"]
+    environment:
+      NODE_ENV: development            # lets the login cookie work over http://localhost
+      PORT: 3000
+      CLIENT_URL: http://localhost:5173
+      MONGO_URI: mongodb://mongo:27017/chatify
+      REDIS_URL: redis://redis:6379
+      STORAGE_DRIVER: local
+      JWT_SECRET: local-dev-only-change-me
+      ARCJET_KEY: ${ARCJET_KEY:-}      # optional
+      ARCJET_ENV: development
+    volumes:
+      - uploads:/app/uploads
+    depends_on: [mongo, redis]
+    # Hardening (mirrors ECS)
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  mongo-data:
+  uploads:

@@ -1,2 +1,23 @@
 node_modules
 .env
+# build output
+frontend/dist
+dist
+# env files (keep only the example)
+.env.*
+!.env.example
+# terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!terraform.tfvars.example
+crash.log
+tfplan
+coverage/
+override.tf
+*_override.tf
+# misc
+.DS_Store
+*.log
+uploads/

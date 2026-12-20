@@ -1,0 +1,14 @@
+# Never send these into the image
+node_modules
+.env
+.env.*
+!.env.example
+uploads
+test
+*.log
+npm-debug.log*
+Dockerfile
+.dockerignore
+.git
+.gitignore
+README*

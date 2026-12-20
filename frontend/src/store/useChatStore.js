@@ -3,6 +3,9 @@ import { axiosInstance } from "../lib/axios";
 import toast from "react-hot-toast";
 import { useAuthStore } from "./useAuthStore";
 
+// Held outside the store so unsubscribe removes only this listener.
+let activeMessageHandler = null;
+
 export const useChatStore = create((set, get) => ({
   allContacts: [],
   chats: [],
@@ -41,6 +44,16 @@ export const useChatStore = create((set, get) => ({
       toast.error(error.response.data.message);
     } finally {
       set({ isUsersLoading: false });
+    }
+  },
+
+  // Refresh chats without the loading skeleton.
+  refreshChats: async () => {
+    try {
+      const res = await axiosInstance.get("/messages/chats");
+      set({ chats: res.data });
+    } catch (error) {
+      console.log("refreshChats failed:", error.message);
     }
   },
 
@@ -90,7 +103,7 @@ export const useChatStore = create((set, get) => ({
 
     const socket = useAuthStore.getState().socket;
 
-    socket.on("newMessage", (newMessage) => {
+    activeMessageHandler = (newMessage) => {
       const isMessageSentFromSelectedUser = newMessage.senderId === selectedUser._id;
       if (!isMessageSentFromSelectedUser) return;
 
@@ -103,11 +116,13 @@ export const useChatStore = create((set, get) => ({
         notificationSound.currentTime = 0; // reset to start
         notificationSound.play().catch((e) => console.log("Audio play failed:", e));
       }
-    });
+    };
+    socket.on("newMessage", activeMessageHandler);
   },
 
   unsubscribeFromMessages: () => {
     const socket = useAuthStore.getState().socket;
-    socket.off("newMessage");
+    if (activeMessageHandler) socket.off("newMessage", activeMessageHandler);
+    activeMessageHandler = null;
   },
 }));
