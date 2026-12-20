@@ -1,8 +1,7 @@
 output "buckets" {
   description = "id, arn and regional domain name of each bucket (keys: site, uploads)"
 
-  # Consumers attach bucket policies. S3 rejects overlapping changes to one bucket,
-  # so they must wait until all bucket settings below are done.
+  # Wait until all bucket settings are done before anything else uses the bucket.
   depends_on = [
     aws_s3_bucket_ownership_controls.this,
     aws_s3_bucket_public_access_block.this,

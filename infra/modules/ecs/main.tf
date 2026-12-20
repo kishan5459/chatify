@@ -25,11 +25,11 @@ locals {
     NODE_ENV       = "production"
     PORT           = tostring(var.container_port)
     ARCJET_ENV     = "production"
-    CLIENT_URL     = "https://${var.public_domain}"
+    CLIENT_URL     = "https://${var.domain_name}"
     STORAGE_DRIVER = "s3"
     UPLOADS_BUCKET = var.uploads_bucket
     AWS_REGION     = data.aws_region.current.region
-    SERVE_FRONTEND = "false"
+    SERVE_FRONTEND = "true" # the image ships the React build
   }
 }
 

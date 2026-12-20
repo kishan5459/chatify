@@ -50,21 +50,19 @@ module "iam" {
   depends_on = [module.ssm]
 }
 
+module "certificate" {
+  source      = "../../modules/certificate"
+  domain_name = var.domain_name
+}
+
 module "alb" {
   source            = "../../modules/alb"
   name_prefix       = local.name_prefix
   vpc_id            = module.network.vpc_id
   vpc_cidr          = module.network.vpc_cidr
   public_subnet_ids = module.network.public_subnet_ids
-}
-
-module "cdn" {
-  source         = "../../modules/cdn"
-  name_prefix    = local.name_prefix
-  site_bucket    = module.storage.buckets["site"]
-  uploads_bucket = module.storage.buckets["uploads"]
-  alb_dns_name   = module.alb.dns_name
-  origin_secret  = module.alb.origin_secret
+  certificate_arn   = module.certificate.certificate_arn
+  allowed_cidrs     = var.alb_allowed_cidrs
 }
 
 module "ecs" {
@@ -81,7 +79,7 @@ module "ecs" {
   task_security_group_id = module.alb.task_security_group_id
   target_group_arn       = module.alb.target_group_arn
   uploads_bucket         = module.storage.buckets["uploads"].id
-  public_domain          = module.cdn.domain_name
+  domain_name            = var.domain_name
   secret_arns            = module.ssm.arns
 
   depends_on = [module.alb]
@@ -105,6 +103,4 @@ module "github_oidc" {
   ecr_repository_arn = module.ecr.repository_arn
   ecs_service_arn    = module.ecs.service_arn
   task_role_arns     = [module.iam.execution_role_arn, module.iam.task_role_arn]
-  site_bucket_arn    = module.storage.buckets["site"].arn
-  distribution_arn   = module.cdn.distribution_arn
 }

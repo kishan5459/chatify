@@ -1,20 +1,10 @@
-# Application Load Balancer, only reachable from CloudFront, plus the security groups.
-#   internet -> CloudFront -> ALB (port 80) -> ECS task (port 3000)
-data "aws_ec2_managed_prefix_list" "cloudfront" {
-  name = "com.amazonaws.global.cloudfront.origin-facing"
-}
-
-# The prefix list covers every CloudFront customer, so CloudFront also sends this secret header.
-# The ALB forwards only requests that carry it.
-resource "random_password" "origin_secret" {
-  length  = 40
-  special = false
-}
+# Public Application Load Balancer with HTTPS, plus the security groups.
+#   internet -> ALB (443, ACM certificate; port 80 redirects to 443) -> ECS task (port 3000)
 
 # ---- security groups ----
 resource "aws_security_group" "alb" {
   name_prefix = "${var.name_prefix}-alb-"
-  description = "ALB: HTTP from CloudFront only"
+  description = "ALB: HTTP and HTTPS from the allowed addresses"
   vpc_id      = var.vpc_id
 
   lifecycle {
@@ -33,13 +23,26 @@ resource "aws_security_group" "task" {
   }
 }
 
-resource "aws_vpc_security_group_ingress_rule" "alb_from_cloudfront" {
-  #checkov:skip=CKV_AWS_260:Source is the CloudFront managed prefix list, not 0.0.0.0/0
+resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+  #checkov:skip=CKV_AWS_260:Port 80 only answers with a redirect to HTTPS
+  for_each = toset(var.allowed_cidrs)
+
   security_group_id = aws_security_group.alb.id
-  description       = "HTTP from CloudFront"
-  prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
+  description       = "HTTP (redirects to HTTPS)"
+  cidr_ipv4         = each.value
   from_port         = 80
   to_port           = 80
+  ip_protocol       = "tcp"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  for_each = toset(var.allowed_cidrs)
+
+  security_group_id = aws_security_group.alb.id
+  description       = "HTTPS"
+  cidr_ipv4         = each.value
+  from_port         = 443
+  to_port           = 443
   ip_protocol       = "tcp"
 }
 
@@ -111,8 +114,7 @@ resource "aws_vpc_security_group_egress_rule" "task_dns_tcp" {
 resource "aws_lb" "this" {
   #checkov:skip=CKV_AWS_150:The demo stack is destroyed after use; protection would block terraform destroy
   #checkov:skip=CKV_AWS_91:Access logs need an S3 bucket and add cost
-  #checkov:skip=CKV2_AWS_28:WAF is paid; Arcjet protects the app and the ALB only accepts CloudFront
-  #checkov:skip=CKV2_AWS_20:TLS ends at CloudFront (no custom domain); the ALB only accepts CloudFront traffic
+  #checkov:skip=CKV2_AWS_28:WAF is paid; Arcjet protects the app
   name                       = "${var.name_prefix}-alb"
   load_balancer_type         = "application"
   internal                   = false
@@ -124,7 +126,7 @@ resource "aws_lb" "this" {
 }
 
 resource "aws_lb_target_group" "app" {
-  #checkov:skip=CKV_AWS_378:CloudFront to ALB uses HTTP inside the AWS network; see the listener
+  #checkov:skip=CKV_AWS_378:The ALB talks HTTP to the task inside the VPC; TLS ends at the ALB
   name                 = "${var.name_prefix}-tg"
   port                 = var.container_port
   protocol             = "HTTP"
@@ -149,38 +151,32 @@ resource "aws_lb_target_group" "app" {
   }
 }
 
-# Default: refuse. Only requests carrying the CloudFront secret header are forwarded.
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.this.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06" # TLS 1.2 and 1.3 only
+  certificate_arn   = var.certificate_arn
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app.arn
+  }
+}
+
+# Plain HTTP only redirects to HTTPS
 resource "aws_lb_listener" "http" {
-  #checkov:skip=CKV_AWS_2:TLS ends at CloudFront; the ALB only accepts CloudFront traffic with a secret header
-  #checkov:skip=CKV_AWS_103:No TLS listener: see CKV_AWS_2
   load_balancer_arn = aws_lb.this.arn
   port              = 80
   protocol          = "HTTP"
 
   default_action {
-    type = "fixed-response"
+    type = "redirect"
 
-    fixed_response {
-      content_type = "text/plain"
-      message_body = "Forbidden"
-      status_code  = "403"
-    }
-  }
-}
-
-resource "aws_lb_listener_rule" "from_cloudfront" {
-  listener_arn = aws_lb_listener.http.arn
-  priority     = 10
-
-  action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.app.arn
-  }
-
-  condition {
-    http_header {
-      http_header_name = "X-Origin-Verify"
-      values           = [random_password.origin_secret.result]
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
     }
   }
 }

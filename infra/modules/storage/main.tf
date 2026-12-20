@@ -1,10 +1,8 @@
-# Two private buckets: "site" (React build) and "uploads" (chat images).
-# CloudFront reads them through Origin Access Control (policies live in the cdn module).
+# Private bucket for chat images. The app writes and reads it with its IAM task role.
 data "aws_caller_identity" "current" {}
 
 locals {
   buckets = {
-    site    = "${var.name_prefix}-site-${data.aws_caller_identity.current.account_id}"
     uploads = "${var.name_prefix}-uploads-${data.aws_caller_identity.current.account_id}"
   }
 }
@@ -67,4 +65,42 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
       days_after_initiation = 7
     }
   }
+}
+
+# Everything must use TLS
+data "aws_iam_policy_document" "tls_only" {
+  for_each = aws_s3_bucket.this
+
+  statement {
+    sid       = "DenyInsecureTransport"
+    effect    = "Deny"
+    actions   = ["s3:*"]
+    resources = [each.value.arn, "${each.value.arn}/*"]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "this" {
+  for_each = aws_s3_bucket.this
+
+  bucket = each.value.id
+  policy = data.aws_iam_policy_document.tls_only[each.key].json
+
+  # S3 rejects overlapping changes to one bucket: apply the policy last
+  depends_on = [
+    aws_s3_bucket_ownership_controls.this,
+    aws_s3_bucket_public_access_block.this,
+    aws_s3_bucket_server_side_encryption_configuration.this,
+    aws_s3_bucket_lifecycle_configuration.this,
+  ]
 }
