@@ -12,6 +12,7 @@ dist
 *.tfstate.*
 *.tfvars
 !terraform.tfvars.example
+backend.hcl
 crash.log
 tfplan
 coverage/
