@@ -101,6 +101,9 @@ describe("server process", { skip }, () => {
       assert.equal((await fetch(`${base}/uploads/..%2Fsecret.png`)).status, 404); // path trick refused
       assert.equal((await fetch(`${base}/uploads/photo.png`)).status, 404); // not one of our file names
       assert.equal((await fetch(`${base}/uploads/a/b.png`)).status, 404); // never falls through to the React app
+      const exited = new Promise((resolve) => child.on("exit", resolve));
+      child.kill("SIGTERM"); // a clean exit lets Node write the coverage data
+      await exited;
     } finally {
       child.kill("SIGKILL");
       await fs.rm(dist, { recursive: true, force: true });

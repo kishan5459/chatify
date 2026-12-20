@@ -8,7 +8,8 @@ import messageRoutes from "./routes/message.route.js";
 import { connectDB } from "./lib/db.js";
 import { ENV } from "./lib/env.js";
 import { app, server } from "./lib/socket.js";
-import { LOCAL_UPLOAD_DIR, readImage } from "./lib/storage.js";
+import { LOCAL_UPLOAD_DIR } from "./lib/storage.js";
+import { serveUpload } from "./lib/uploads.js";
 
 const __dirname = path.resolve();
 
@@ -28,21 +29,7 @@ app.use(cookieParser());
 if ((ENV.STORAGE_DRIVER || "local") === "local") {
   app.use("/uploads", express.static(LOCAL_UPLOAD_DIR, { setHeaders: (res) => res.set("X-Content-Type-Options", "nosniff") }));
 } else {
-  app.get("/uploads/:name", async (req, res) => {
-    try {
-      const image = await readImage(req.params.name);
-      if (!image) return res.status(404).end();
-      res.set({
-        "Content-Type": image.contentType,
-        "Cache-Control": "public, max-age=31536000, immutable", // file names are random and never change
-        "X-Content-Type-Options": "nosniff",
-      });
-      image.body.on("error", () => res.destroy()).pipe(res);
-    } catch (error) {
-      console.error("Error reading upload:", error.message);
-      res.status(500).end();
-    }
-  });
+  app.get("/uploads/:name", serveUpload);
 }
 // Anything else under /uploads is a missing file, not a page of the React app
 app.use("/uploads", (_req, res) => res.status(404).end());
