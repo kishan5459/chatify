@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-// Settings must exist before the module under test is loaded
+// Env must be set before the module under test loads.
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "chatify-uploads-"));
 process.env.LOCAL_UPLOAD_DIR = tmp;
 process.env.UPLOADS_BUCKET = "test-bucket";
@@ -13,7 +13,7 @@ process.env.STORAGE_DRIVER = "local";
 const { parseImage, uploadImage, ImageError, MAX_IMAGE_BYTES, _setS3ClientForTests } = await import("../src/lib/storage.js");
 const { ENV } = await import("../src/lib/env.js");
 
-// Smallest valid-looking files (only the signature bytes matter to the check)
+// Only the signature bytes matter to the check.
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(20)]);
 const uri = (type, buf) => `data:${type};base64,${buf.toString("base64")}`;
 

@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // In development, images saved by the local storage driver are served by the backend
+    // Dev: the backend serves images saved by the local storage driver.
     proxy: { "/uploads": "http://localhost:3000" },
   },
 })

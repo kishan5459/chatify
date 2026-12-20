@@ -96,11 +96,11 @@ export const sendMessage = async (req, res) => {
     // Invalidate cache for this conversation
     await del(`messages:${senderId}:${receiverId}`);
     await del(`messages:${receiverId}:${senderId}`);
-    // Both users now have a new chat partner, so their cached chat lists are stale too
+    // Both users' chat lists changed.
     await del(`chatPartners:${senderId}`);
     await del(`chatPartners:${receiverId}`);
 
-    // Deliver through the receiver's room: works even if they are connected to another task
+    // Emit to the receiver's room (works across tasks).
     io.to(String(receiverId)).emit("newMessage", newMessage);
 
     res.status(201).json(newMessage);

@@ -3,7 +3,7 @@ import { axiosInstance } from "../lib/axios";
 import toast from "react-hot-toast";
 import { useAuthStore } from "./useAuthStore";
 
-// Kept outside the store so unsubscribe can remove exactly this listener and no other
+// Held outside the store so unsubscribe removes only this listener.
 let activeMessageHandler = null;
 
 export const useChatStore = create((set, get) => ({
@@ -47,7 +47,7 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
-  // Refresh the Chats list without the loading skeleton (used when a message arrives)
+  // Refresh chats without the loading skeleton.
   refreshChats: async () => {
     try {
       const res = await axiosInstance.get("/messages/chats");

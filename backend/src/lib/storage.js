@@ -4,11 +4,8 @@ import path from "path";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { ENV } from "./env.js";
 
-// Image uploads. Two drivers, chosen with STORAGE_DRIVER:
-//   local -> files in a folder on this machine (development)
-//   s3    -> an S3 bucket, using the IAM role of the ECS task (no access keys)
-// Either way the function returns a relative path such as "/uploads/<id>.png".
-// That path works unchanged behind CloudFront (/uploads/* is routed to the bucket).
+// Image uploads. STORAGE_DRIVER=local writes to disk (development); s3 uses the task's IAM role.
+// Both return a relative path (/uploads/<id>.<ext>), which CloudFront routes to the bucket.
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -19,7 +16,7 @@ const TYPES = {
   "image/gif": "gif",
 };
 
-// First bytes of each format. We check them so a renamed file cannot pass as an image.
+// Magic bytes: reject files whose content does not match the declared type.
 const SIGNATURES = {
   "image/png": (b) => b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])),
   "image/jpeg": (b) => b.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])),
@@ -35,7 +32,7 @@ export class ImageError extends Error {
   }
 }
 
-/** Turn a "data:image/png;base64,...." string into { buffer, contentType, ext }. */
+/** Parse a base64 data URI into { buffer, contentType, ext }. */
 export function parseImage(dataUri) {
   if (typeof dataUri !== "string") throw new ImageError("Image must be a base64 data URI.");
 
@@ -62,12 +59,12 @@ const driver = () => (ENV.STORAGE_DRIVER || "local").toLowerCase();
 
 let s3Client;
 const getS3 = () => (s3Client ??= new S3Client({ region: ENV.AWS_REGION || "ap-south-1" }));
-/** Test hook: replace the S3 client with a fake. */
+/** Test hook: inject a fake S3 client. */
 export const _setS3ClientForTests = (client) => {
   s3Client = client;
 };
 
-/** Validate and store an image, then return the public path to it. */
+/** Validate and store an image; returns its public path. */
 export async function uploadImage(dataUri) {
   const { buffer, contentType, ext } = parseImage(dataUri);
   const fileName = `${randomUUID()}.${ext}`;
@@ -80,7 +77,7 @@ export async function uploadImage(dataUri) {
         Key: `uploads/${fileName}`,
         Body: buffer,
         ContentType: contentType,
-        // File names are random and never change, so browsers and CloudFront may cache for a year
+        // Random, immutable file names: safe to cache for a year
         CacheControl: "public, max-age=31536000, immutable",
       })
     );

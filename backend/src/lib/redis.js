@@ -41,7 +41,7 @@ export async function del(key) {
   await redis.del(key);
 }
 
-// Delete every key that matches a pattern, e.g. "contacts:*" (uses SCAN, not KEYS)
+// Delete all keys matching a pattern (SCAN, not KEYS).
 export async function delByPattern(pattern) {
   const keys = [];
   for await (const batch of redis.scanStream({ match: pattern, count: 100 })) {

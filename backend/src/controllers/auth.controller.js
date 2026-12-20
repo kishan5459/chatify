@@ -45,7 +45,7 @@ export const signup = async (req, res) => {
       // Persist user first, then issue auth cookie
       const savedUser = await newUser.save();
       generateToken(savedUser._id, res);
-      // A new user must show up in everyone's Contacts list, so clear the cached lists
+      // A new user must appear in everyone's contacts: clear the cached lists.
       await delByPattern("contacts:*");
 
       res.status(201).json({

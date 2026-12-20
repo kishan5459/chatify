@@ -93,7 +93,7 @@ export const useAuthStore = create((set, get) => ({
 
     set({ socket });
 
-    // Any incoming message (even from someone we have no chat with yet) updates the Chats list
+    // A new message updates the chat list (it may come from a new contact).
     socket.on("newMessage", () => useChatStore.getState().refreshChats());
 
     // listen for online users event

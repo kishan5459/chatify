@@ -16,9 +16,7 @@ const io = new Server(server, {
   },
 });
 
-// Redis adapter: every task publishes its socket events to Redis, so a message sent on
-// one ECS task reaches users whose socket is connected to another task. Without it each
-// task would only know about its own users, and running 2+ tasks would lose messages.
+// Redis adapter: lets events reach sockets connected to other ECS tasks.
 const pubClient = redis.duplicate();
 const subClient = redis.duplicate();
 pubClient.on("error", (err) => console.error("Socket.io Redis pub error:", err.message));
@@ -28,7 +26,7 @@ io.adapter(createAdapter(pubClient, subClient));
 // apply authentication middleware to all socket connections
 io.use(socketAuthMiddleware);
 
-// Tell every connected client who is online. fetchSockets() asks all tasks, not just this one.
+// Broadcast the online users across all tasks.
 async function broadcastOnlineUsers() {
   try {
     const sockets = await io.fetchSockets();
@@ -43,10 +41,9 @@ io.on("connection", (socket) => {
   console.log("A user connected", socket.user.fullName);
 
   const userId = socket.userId;
-  socket.data.userId = userId; // visible to every task through fetchSockets()
+  socket.data.userId = userId; // shared across tasks
 
-  // One room per user. To message a user, emit to their room: this works from any task,
-  // and every browser tab of that user receives it.
+  // One room per user: an emit reaches every tab, from any task.
   socket.join(userId);
   broadcastOnlineUsers();
 

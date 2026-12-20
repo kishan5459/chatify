@@ -14,18 +14,17 @@ const __dirname = path.resolve();
 
 const PORT = ENV.PORT || 3000;
 
-// Behind CloudFront and the ALB the real client IP arrives in X-Forwarded-For
+// Client IP comes from X-Forwarded-For behind CloudFront and the ALB
 app.set("trust proxy", true);
 
-// Health check for the load balancer and the container. Registered before every
-// other middleware so it needs no login and is never blocked by Arcjet.
+// Health check, registered first so it skips auth and Arcjet.
 app.get("/api/health", (_req, res) => res.status(200).json({ status: "ok" }));
 
 app.use(express.json({ limit: "5mb" })); // req.body
 app.use(cors({ origin: ENV.CLIENT_URL, credentials: true }));
 app.use(cookieParser());
 
-// Development only: with STORAGE_DRIVER=s3 the images are served by CloudFront from the bucket
+// Local storage driver only; with s3, CloudFront serves /uploads.
 if ((ENV.STORAGE_DRIVER || "local") === "local") {
   app.use("/uploads", express.static(LOCAL_UPLOAD_DIR, { setHeaders: (res) => res.set("X-Content-Type-Options", "nosniff") }));
 }
@@ -33,8 +32,7 @@ if ((ENV.STORAGE_DRIVER || "local") === "local") {
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
 
-// Only serve the React build from Node when asked (single-container setups).
-// On AWS the frontend is served from S3 + CloudFront instead.
+// Optional: serve the React build from Node (on AWS it comes from S3 + CloudFront).
 if (ENV.SERVE_FRONTEND === "true") {
   app.use(express.static(path.join(__dirname, "../frontend/dist")));
 
@@ -48,7 +46,7 @@ server.listen(PORT, () => {
   connectDB();
 });
 
-// ECS sends SIGTERM when it replaces a task: stop accepting connections, then exit
+// ECS sends SIGTERM when replacing a task: drain, then exit.
 process.on("SIGTERM", () => {
   console.log("SIGTERM received, shutting down");
   server.close(() => process.exit(0));

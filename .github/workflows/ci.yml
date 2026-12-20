@@ -1,8 +1,6 @@
 name: CI
 
-# Runs on every pull request and on pushes to main. No AWS access and no cost.
-# Every job is a quality or security gate; "CI passed" at the bottom summarises them.
-# (Terraform fmt/validate and Checkov jobs are added when the infra/ folder exists.)
+# Quality and security gates. No AWS access. "CI passed" summarises them.
 
 on:
   pull_request:
@@ -21,7 +19,7 @@ env:
   NODE_VERSION: "22"
 
 jobs:
-  # ---- 1. Secrets scan: Gitleaks over the full git history ----
+  # Secrets scan over the full git history
   gitleaks:
     name: Secrets scan (Gitleaks)
     runs-on: ubuntu-latest
@@ -38,7 +36,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # ---- 2. Lint, unit tests and build ----
+  # Lint, unit tests, build
   lint-build:
     name: Lint, test and build
     runs-on: ubuntu-latest
@@ -66,7 +64,7 @@ jobs:
           npm run lint
           npm run build
 
-  # ---- 3. Dependency scan: npm audit (fails on high or critical) ----
+  # Dependency scan (fails on high or critical)
   npm-audit:
     name: Dependency scan (npm audit)
     runs-on: ubuntu-latest
@@ -86,9 +84,8 @@ jobs:
         working-directory: ${{ matrix.app }}
         run: npm audit --audit-level=high
 
-  # ---- 4. Code scan (SAST) and quality gate: SonarCloud ----
-  # Needs the SONAR_TOKEN secret and the SONAR_PROJECT_KEY / SONAR_ORGANIZATION variables.
-  # Skipped for pull requests from forks, which cannot read secrets.
+  # Code scan + quality gate. Needs SONAR_TOKEN (secret) and SONAR_PROJECT_KEY / SONAR_ORGANIZATION (variables).
+  # Skipped for fork PRs, which cannot read secrets.
   sonarcloud:
     name: Code scan (SonarCloud)
     runs-on: ubuntu-latest
@@ -97,7 +94,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # SonarCloud needs full history for blame and new-code detection
+          fetch-depth: 0 # full history for new-code detection
           persist-credentials: false
       - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
@@ -109,7 +106,7 @@ jobs:
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.qualitygate.wait=true
 
-  # ---- 5. Dockerfile lint: Hadolint ----
+  # Dockerfile lint
   hadolint:
     name: Dockerfile lint (Hadolint)
     runs-on: ubuntu-latest
@@ -122,7 +119,7 @@ jobs:
         with:
           dockerfile: backend/Dockerfile
 
-  # ---- 6. Container image scan: build, then Trivy ----
+  # Build the image, then scan it
   trivy:
     name: Image scan (Trivy)
     runs-on: ubuntu-latest
@@ -163,7 +160,7 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "1"
 
-  # ---- Summary: one required check for branch protection and the deploy workflow ----
+  # Single required check for branch protection and the deploy workflow
   ci-passed:
     name: CI passed
     runs-on: ubuntu-latest
