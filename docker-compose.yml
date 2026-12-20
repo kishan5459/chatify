@@ -1,4 +1,5 @@
-# Local development: backend + MongoDB + Redis. Run the frontend with: cd frontend && npm run dev
+# Local run: the full app (API + React build) on http://localhost:3000, with its own MongoDB and Redis.
+# For frontend development, run `cd frontend && npm run dev` instead (http://localhost:5173).
 services:
   mongo:
     image: mongo:7
@@ -10,7 +11,9 @@ services:
     ports: ["127.0.0.1:6380:6379"]     # localhost only; avoids a clash with a host Redis
 
   api:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     ports: ["3000:3000"]
     environment:
       NODE_ENV: development            # lets the login cookie work over http://localhost
