@@ -14,4 +14,5 @@ export const ENV = {
   UPLOADS_BUCKET: process.env.UPLOADS_BUCKET,
   AWS_REGION: process.env.AWS_REGION,
   LOCAL_UPLOAD_DIR: process.env.LOCAL_UPLOAD_DIR,
+  FRONTEND_DIST: process.env.FRONTEND_DIST, // where the built React app lives (default: ../frontend/dist)
 };
