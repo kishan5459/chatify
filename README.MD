@@ -106,8 +106,9 @@ Trade-off: static files are no longer cached at an edge location. Hashed assets 
 
 ### Status
 
-- Done and verified: CI pipeline (all checks green), tests with coverage, hardened image, Terraform code that validates and passes Checkov and tflint, AWS state backend and budget.
-- The full stack is created only for a short demo and destroyed afterwards to avoid cost, so there is no permanently running URL. Proof of a run is added here after each demo.
+- Verified live on AWS (Mumbai) on 2026-12-21 at `https://chatify.deplot.me`: HTTPS with an ACM certificate, ECS Fargate task healthy behind the ALB, real-time chat and image uploads to S3.
+- CI pipeline (Gitleaks, SonarCloud, Hadolint, Checkov, Trivy, npm audit) is green on every pull request, with tests and a coverage gate.
+- To keep the cost near zero, the stack is created for a demo and destroyed afterwards with `terraform destroy`, so the URL above is only up during demo windows.
 
 ### Run locally
 
