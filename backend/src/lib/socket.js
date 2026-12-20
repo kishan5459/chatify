@@ -45,11 +45,11 @@ io.on("connection", (socket) => {
 
   // One room per user: an emit reaches every tab, from any task.
   socket.join(userId);
-  broadcastOnlineUsers();
+  void broadcastOnlineUsers(); // errors are handled inside
 
   socket.on("disconnect", () => {
     console.log("A user disconnected", socket.user.fullName);
-    broadcastOnlineUsers();
+    void broadcastOnlineUsers();
   });
 });
 
