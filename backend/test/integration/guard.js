@@ -23,3 +23,10 @@ export function useTestEnv(extra = {}) {
     ...extra,
   });
 }
+
+// The app logs with console.log. Inside the test process those lines share stdout with the test
+// runner's own data frames, and on newer Node 22 releases they can corrupt them
+// ("Unable to deserialize cloned data"). Tests report through assertions, so mute the app logs.
+export function quietLogs() {
+  for (const method of ["log", "info", "warn", "error", "debug"]) console[method] = () => {};
+}

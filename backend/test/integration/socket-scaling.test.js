@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import jwt from "jsonwebtoken";
 import { io as connect } from "socket.io-client";
-import { MONGO, skip, useTestEnv } from "./guard.js";
+import { MONGO, quietLogs, skip, useTestEnv } from "./guard.js";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -22,6 +22,7 @@ describe("socket.io across two server processes", { skip }, () => {
   const clients = [];
 
   before(async () => {
+    quietLogs();
     useTestEnv();
     mongoose = (await import("mongoose")).default;
     await mongoose.connect(MONGO);

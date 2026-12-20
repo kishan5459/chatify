@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import jwt from "jsonwebtoken";
-import { MONGO, skip, useTestEnv } from "./guard.js";
+import { MONGO, quietLogs, skip, useTestEnv } from "./guard.js";
 
 const PNG =
   "data:image/png;base64," +
@@ -24,6 +24,7 @@ describe("controllers and middleware", { skip }, () => {
 
   before(async () => {
     uploadDir = await fs.mkdtemp(path.join(os.tmpdir(), "chatify-it-"));
+    quietLogs();
     useTestEnv({ LOCAL_UPLOAD_DIR: uploadDir });
 
     mongoose = (await import("mongoose")).default;
