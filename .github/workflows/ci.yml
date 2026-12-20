@@ -160,12 +160,50 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "1"
 
+  # Terraform formatting and syntax (no AWS access needed)
+  terraform:
+    name: Terraform checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "~1.16"
+      - name: Format check
+        run: terraform fmt -check -recursive infra
+      - name: Cost guard (no resources that bill while idle)
+        run: infra/scripts/cost-guard.sh
+      - name: Validate
+        run: |
+          for dir in infra/bootstrap infra/envs/prod; do
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+
+  # Infrastructure code scan. Accepted exceptions are inline, each with a reason (#checkov:skip)
+  checkov:
+    name: IaC scan (Checkov)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: bridgecrewio/checkov-action@99bb2caf247dfd9f03cf984373bc6043d4e32ebf # v12.1347.0
+        with:
+          directory: infra
+          framework: terraform
+          quiet: true
+
   # Single required check for branch protection and the deploy workflow
   ci-passed:
     name: CI passed
     runs-on: ubuntu-latest
     if: always()
-    needs: [gitleaks, lint-build, npm-audit, sonarcloud, hadolint, trivy]
+    needs: [gitleaks, lint-build, npm-audit, sonarcloud, hadolint, trivy, terraform, checkov]
     steps:
       - name: Fail if any gate failed or was cancelled
         run: |
