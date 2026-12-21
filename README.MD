@@ -110,6 +110,23 @@ Trade-off: static files are no longer cached at an edge location. Hashed assets 
 - CI pipeline (Gitleaks, SonarCloud, Hadolint, Checkov, Trivy, npm audit) is green on every pull request, with tests and a coverage gate.
 - To keep the cost near zero, the stack is created for a demo and destroyed afterwards with `terraform destroy`, so the URL above is only up during demo windows.
 
+### Screenshots
+
+Taken during the demo run on 2026-12-21. Account details are blacked out.
+
+| | |
+| --- | --- |
+| ![CI all jobs green](assets/screenshots/01-ci-all-jobs-green.png) | ![SonarCloud quality gate passed](assets/screenshots/02-sonarcloud-quality-gate-passed.png) |
+| **CI:** all security and test jobs pass before a merge. | **SonarCloud:** quality gate passed with 96% coverage on new code. |
+| ![Gitleaks blocks a leaked secret](assets/screenshots/03-gitleaks-blocks-a-leaked-secret.png) | ![ALB HTTPS listener](assets/screenshots/04-alb-https-listener-and-redirect.png) |
+| **Gitleaks:** a pull request with a fake token fails the secret scan on purpose. | **ALB:** HTTPS on 443 with an ACM certificate, port 80 redirects to HTTPS. |
+| ![ECS Fargate task running](assets/screenshots/05-ecs-fargate-task-running.png) | ![Live chat with an S3 image](assets/screenshots/06-live-chat-with-s3-image.png) |
+| **ECS Fargate:** the service with one running task. | **App:** live chat on the custom domain, the image is served from private S3. |
+| ![Deploy workflow](assets/screenshots/07-deploy-workflow-oidc-trivy-rollout.png) | ![Rolling deploy](assets/screenshots/08-rolling-deploy-task-revision-2.png) |
+| **Deploy:** OIDC sign-in (no stored keys), Trivy gate, push and rollout. | **Rollout:** the old task (revision 1) stops, the new one (revision 2) runs. |
+| ![Terraform state in S3](assets/screenshots/09-terraform-state-in-s3.png) | ![Terraform destroy](assets/screenshots/10-terraform-destroy-complete.png) |
+| **State:** remote Terraform state in S3. | **Cleanup:** `terraform destroy` removes all 57 resources after the demo. |
+
 ### Run locally
 
 ```bash
