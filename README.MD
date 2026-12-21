@@ -98,21 +98,14 @@ Browser --HTTPS--> ALB (ACM certificate, HTTP -> HTTPS redirect)
 | Trivy | Image vulnerabilities; HIGH and CRITICAL fail the build |
 | npm audit | Dependency vulnerabilities |
 
-### Why there is no CloudFront
-
-The first design put the React build in S3 behind CloudFront. AWS refused to create the distribution (`Your account must be verified before you can add new CloudFront resources`) on this new account. Instead of waiting for that, the design was simplified: the Node container serves the React build itself, and the ALB terminates HTTPS with a free ACM certificate for a custom subdomain. The cookie keeps its `Secure` flag. The CloudFront version is kept in git as the tag `cloudfront-design`.
-
-Trade-off: static files are no longer cached at an edge location. Hashed assets are sent with a one-year `Cache-Control`, so browsers still cache them.
-
 ### Status
 
-- Verified live on AWS (Mumbai) at `https://chatify.deplot.me`: HTTPS with an ACM certificate, ECS Fargate task healthy behind the ALB, real-time chat and image uploads to S3.
+- Deployed and verified on AWS (Mumbai): HTTPS with an ACM certificate, ECS Fargate task healthy behind the ALB, real-time chat and image uploads to S3.
 - CI pipeline (Gitleaks, SonarCloud, Hadolint, Checkov, Trivy, npm audit) is green on every pull request, with tests and a coverage gate.
-- To keep the cost near zero, the stack is created for a demo and destroyed afterwards with `terraform destroy`, so the URL above is only up during demo windows.
 
 ### Screenshots
 
-Taken during a demo run. Account details are blacked out.
+Account details are blacked out.
 
 | | |
 | --- | --- |
