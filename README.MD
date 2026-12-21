@@ -59,7 +59,7 @@ change quality to 720p and increase speed(if you need) for better experience whi
 
 ---
 
-## AWS deployment (DevOps work)
+## AWS deployment
 
 The app runs as a single container on **ECS Fargate** behind an **Application Load Balancer**. All infrastructure is Terraform, and every change passes a DevSecOps pipeline in GitHub Actions.
 
@@ -106,13 +106,13 @@ Trade-off: static files are no longer cached at an edge location. Hashed assets 
 
 ### Status
 
-- Verified live on AWS (Mumbai) on 2026-12-21 at `https://chatify.deplot.me`: HTTPS with an ACM certificate, ECS Fargate task healthy behind the ALB, real-time chat and image uploads to S3.
+- Verified live on AWS (Mumbai) at `https://chatify.deplot.me`: HTTPS with an ACM certificate, ECS Fargate task healthy behind the ALB, real-time chat and image uploads to S3.
 - CI pipeline (Gitleaks, SonarCloud, Hadolint, Checkov, Trivy, npm audit) is green on every pull request, with tests and a coverage gate.
 - To keep the cost near zero, the stack is created for a demo and destroyed afterwards with `terraform destroy`, so the URL above is only up during demo windows.
 
 ### Screenshots
 
-Taken during the demo run on 2026-12-21. Account details are blacked out.
+Taken during a demo run. Account details are blacked out.
 
 | | |
 | --- | --- |
