@@ -1,8 +1,6 @@
 <h1 align="center">✨ Chatify - Full-Stack Chat App ✨</h1>
 
-Check out the live web: [https://chatify-f8jr.onrender.com](https://chatify-f8jr.onrender.com)
-
-> ⚠️ **Note:** Chatify is deployed on a free-tier server. This means the backend may take a few seconds to start if the server has been idle due to inactivity.
+A real-time chat app, deployed to AWS ECS Fargate with Terraform and GitHub Actions.
 
 ---
 
@@ -36,12 +34,6 @@ Check out the live web: [https://chatify-f8jr.onrender.com](https://chatify-f8jr
 
 ---
 
-## Live Demo
-
-Access Chatify online: [https://chatify-f8jr.onrender.com](https://chatify-f8jr.onrender.com)
-
----
-
 ## Tech Stack
 
 - **Backend:** Node.js, Express, MongoDB, Redis, AWS S3, Socket.io
@@ -53,9 +45,9 @@ Access Chatify online: [https://chatify-f8jr.onrender.com](https://chatify-f8jr.
 
 ## 🎥 Demo Video
 
-[Watch the demo](https://drive.google.com/file/d/1M7X0WHDHZLRDXMfb4cFH4ruDA_2vesY7/view?usp=drive_link)
+> ⚠️ **This video shows an older version of the app.** It was recorded before the AWS deployment, so some details have changed. See [Screenshots](#screenshots) for the current version.
 
-change quality to 720p and increase speed(if you need) for better experience while playing video
+[Watch the demo](https://drive.google.com/file/d/1M7X0WHDHZLRDXMfb4cFH4ruDA_2vesY7/view?usp=drive_link)
 
 ---
 
